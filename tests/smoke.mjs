@@ -58,7 +58,7 @@ try {
   // Progress should be written locally and remain available after reload.
   await page.waitForTimeout(2200);
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('qum-astindagi-dawis-save-v1') || 'null'));
-  assert.ok(saved && saved.version === 4, 'version 3 progress save should exist');
+  assert.ok(saved && saved.version === 5, 'version 5 progress save should exist');
   assert.ok(Array.isArray(saved.journal) && saved.journal.some(entry => entry.includes('Áysulı')), 'NPC encounter should be recorded in journal');
   assert.ok(Number.isFinite(saved.x) && Number.isFinite(saved.y), 'saved player position should be valid');
   assert.ok(Array.isArray(saved.dug) && saved.dug.length === 3, 'version 4 save should track excavation sites');
@@ -67,7 +67,7 @@ try {
   await page.locator('#start').click();
   assert.equal(await page.locator('#menu').isVisible(), false, 'resume should open saved game');
   const resumed = await page.evaluate(() => JSON.parse(localStorage.getItem('qum-astindagi-dawis-save-v1')));
-  assert.equal(resumed.version, 4, 'version 3 save should resume');
+  assert.equal(resumed.version, 5, 'version 5 save should resume');
   assert.ok(resumed.journal.some(entry => entry.includes('Áysulı')), 'journal should persist after reload');
 
   // Canvas should have a real 2D context and render at desktop size.
@@ -96,7 +96,7 @@ try {
   await recovery.goto('file://' + process.cwd() + '/index.html');
   await recovery.locator('#start').click();
   const recovered = await recovery.evaluate(() => JSON.parse(localStorage.getItem('qum-astindagi-dawis-save-v1')));
-  assert.equal(recovered.version, 4, 'corrupt save should be replaced with a valid version 3 save');
+  assert.equal(recovered.version, 5, 'corrupt save should be replaced with a valid version 5 save');
   assert.equal(recovered.got.filter(Boolean).length, 0, 'corrupt save recovery should start clean');
   await recovery.close();
 
@@ -120,12 +120,18 @@ try {
   assert.match(await progression.locator('#line').textContent(), /birinshi sırdı ashtıń/, 'lighthouse should reveal the first secret');
   assert.equal(await progression.evaluate(() => window.__gameTest.getCollected()), 3, 'all three fragments should be registered');
   assert.equal(await progression.evaluate(() => window.__gameTest.getEchoes()), 3, 'all three side-quest memories should be registered');
+  await progression.locator('#closeDialogue').click();
   await progression.evaluate(() => { window.__gameTest.setPlayer(520,1080); window.__gameTest.startDig(); });
   await progression.waitForTimeout(3100);
   assert.equal(await progression.evaluate(() => window.__gameTest.getDug()), 1, 'holding still at an excavation site should uncover the buried item');
-  assert.equal(await progression.evaluate(() => window.__gameTest.isComplete()), true, 'first secret completion should be saved in game state');
+  await progression.evaluate(() => window.__gameTest.collectDigs());
+  await progression.evaluate(() => { window.__gameTest.setPlayer(1855,320); window.__gameTest.interact(); });
+  assert.equal(await progression.evaluate(() => window.__gameTest.getEnding()), true, 'all story quests should unlock the complete ending');
+  assert.equal(await progression.locator('#ending').isVisible(), true, 'the complete ending scene should be displayed');
+  assert.match(await progression.locator('#endingCard').textContent(), /oqıǵasınıń aqırı/, 'ending should clearly close the story');
+  assert.equal(await progression.evaluate(() => window.__gameTest.isComplete()), true, 'lighthouse completion should be saved in game state');
   await progression.close();
-  console.log('PASS: desktop/mobile controls, dialogue choices, quest journal, save/resume, corrupt-save recovery, directional guidance, help, assistant, map, settings persistence, side-quest archive, sound-memory collectibles, shovel animation and persistent excavation quest, lighthouse lock/unlock progression, canvas, no uncaught JS errors');
+  console.log('PASS: desktop/mobile controls, dialogue choices, quest journal, v5 save/resume, corrupt-save recovery, directional guidance, help, assistant, map, settings persistence, side-quest archive, sound-memory collectibles, persistent excavation, staged lighthouse restoration, complete story ending, canvas and no uncaught JS errors');
 } finally {
   await browser.close();
 }
