@@ -1,0 +1,24 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'uz.qumastindagidawis.game'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'uz.qumastindagidawis.game'
+        minSdk 23
+        targetSdk 35
+        versionCode 3
+        versionName '2.0-full-story'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+        debug {
+        }
+    }
+}
