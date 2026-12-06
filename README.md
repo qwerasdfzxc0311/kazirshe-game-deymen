@@ -7,8 +7,9 @@ Oyınshı Aral jaǵasındaǵı kórkem, tolıq oydan shıǵarılǵan elatqa kele
 
 ## Basqarıw
 - W A S D yamasa baǵdar kiltleri — júriw
-- E yamasa Space — jaqın turǵan adam menen sóylesiw / ámel
-- Telefonda ekrandagı baǵdar túymeleri hám Á túymesi
+- Shift — júgiriw; Control — eńkeyip áste júriw
+- F — qum qazıw; E yamasa Space — jaqın turǵan adam menen sóylesiw / ámel
+- Telefonda ekrandagı baǵdar túymeleri, Á, QAZÍW hám JÚGIRIW túymeleri
 - QALAY OYNALADÍ — oyın boyınsha qollanba
 - JÁRDEMSHI — tapsırma, personaj, belgiler, mayak hám basqarıw haqqında tez juwaplar
 - KARTA — úsh belginiń ornı hám tabılǵan belgilerdiń jaǵdayı
