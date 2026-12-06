@@ -19,8 +19,6 @@ android {
             minifyEnabled false
         }
         debug {
-            applicationIdSuffix '.debug'
-            versionNameSuffix '-debug'
         }
     }
 }
