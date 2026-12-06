@@ -11,6 +11,8 @@ try {
   assert.match(await page.title(), /Qum astındaǵı dawıs/);
   await page.locator('#start').click();
   await page.waitForTimeout(150);
+  assert.equal(await page.locator('#menu').isVisible(), false, 'start should close the menu');
+  assert.deepEqual(errors, [], 'game should initialize without JavaScript errors');
   await page.locator('#helpBtn').click();
   assert.equal(await page.locator('#helpPanel').isVisible(), true, 'how-to-play panel should open');
   assert.match(await page.locator('#helpPanel').textContent(), /úsh eski belgini/);
