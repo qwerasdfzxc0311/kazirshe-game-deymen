@@ -27,6 +27,16 @@ try {
   await page.locator('#closeDialogue').click();
   assert.equal(await page.locator('#dialogue').isVisible(), false, 'dialogue should close');
 
+  // Progress should be written locally and remain available after reload.
+  await page.waitForTimeout(2200);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('qum-astindagi-dawis-save-v1') || 'null'));
+  assert.ok(saved && saved.version === 1, 'progress save should exist');
+  assert.ok(Number.isFinite(saved.x) && Number.isFinite(saved.y), 'saved player position should be valid');
+  await page.reload();
+  await page.locator('#menu').waitFor({ state: 'visible' });
+  await page.locator('#start').click();
+  assert.equal(await page.locator('#menu').isVisible(), false, 'resume should open saved game');
+
   // Canvas should have a real 2D context and render at desktop size.
   const canvasState = await page.locator('#game').evaluate(canvas => ({
     width: canvas.width, height: canvas.height,
@@ -46,7 +56,7 @@ try {
   assert.equal(await mobile.locator('#menu').isVisible(), false, 'mobile start should work');
   assert.deepEqual(errors, [], 'desktop and mobile should have no uncaught errors');
   await mobile.close();
-  console.log('PASS: desktop start, quest HUD, NPC dialogue, canvas, mobile controls, no uncaught JS errors');
+  console.log('PASS: desktop/mobile controls, dialogue, local save/resume, canvas, no uncaught JS errors');
 } finally {
   await browser.close();
 }
