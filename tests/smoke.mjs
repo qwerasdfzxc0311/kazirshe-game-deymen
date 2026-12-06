@@ -19,6 +19,9 @@ try {
   await page.getByRole('button', { name: 'Házir ne islewim kerek?' }).click();
   assert.match(await page.locator('#assistantAnswer').textContent(), /Baǵdar:/, 'assistant should explain current objective');
   await page.locator('[data-close="assistantPanel"]').click();
+  await page.locator('#memoryBtn').click();
+  assert.match(await page.locator('#memoryInfo').textContent(), /Balıqshı qońırawı/);
+  await page.locator('[data-close="memoryPanel"]').click();
   await page.locator('#mapBtn').click();
   assert.match(await page.locator('#mapInfo').textContent(), /Birinshi belgi/);
   await page.locator('[data-close="mapPanel"]').click();
@@ -55,7 +58,7 @@ try {
   // Progress should be written locally and remain available after reload.
   await page.waitForTimeout(2200);
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('qum-astindagi-dawis-save-v1') || 'null'));
-  assert.ok(saved && saved.version === 2, 'version 2 progress save should exist');
+  assert.ok(saved && saved.version === 3, 'version 3 progress save should exist');
   assert.ok(Array.isArray(saved.journal) && saved.journal.some(entry => entry.includes('Áysulı')), 'NPC encounter should be recorded in journal');
   assert.ok(Number.isFinite(saved.x) && Number.isFinite(saved.y), 'saved player position should be valid');
   await page.reload();
@@ -63,7 +66,7 @@ try {
   await page.locator('#start').click();
   assert.equal(await page.locator('#menu').isVisible(), false, 'resume should open saved game');
   const resumed = await page.evaluate(() => JSON.parse(localStorage.getItem('qum-astindagi-dawis-save-v1')));
-  assert.equal(resumed.version, 2, 'version 2 save should resume');
+  assert.equal(resumed.version, 3, 'version 3 save should resume');
   assert.ok(resumed.journal.some(entry => entry.includes('Áysulı')), 'journal should persist after reload');
 
   // Canvas should have a real 2D context and render at desktop size.
@@ -92,7 +95,7 @@ try {
   await recovery.goto('file://' + process.cwd() + '/index.html');
   await recovery.locator('#start').click();
   const recovered = await recovery.evaluate(() => JSON.parse(localStorage.getItem('qum-astindagi-dawis-save-v1')));
-  assert.equal(recovered.version, 2, 'corrupt save should be replaced with a valid version 2 save');
+  assert.equal(recovered.version, 3, 'corrupt save should be replaced with a valid version 3 save');
   assert.equal(recovered.got.filter(Boolean).length, 0, 'corrupt save recovery should start clean');
   await recovery.close();
 
@@ -108,15 +111,17 @@ try {
   assert.match(await progression.locator('#toast').textContent(), /belgi kerek/, 'locked lighthouse should explain missing fragments');
   await progression.evaluate(() => {
     window.__gameTest.collectAll();
+    window.__gameTest.collectEchoes();
     window.__gameTest.setPlayer(1855, 320);
     window.__gameTest.interact();
   });
   assert.equal(await progression.locator('#dialogue').isVisible(), true, 'lighthouse should open after all three fragments');
   assert.match(await progression.locator('#line').textContent(), /birinshi sırdı ashtıń/, 'lighthouse should reveal the first secret');
   assert.equal(await progression.evaluate(() => window.__gameTest.getCollected()), 3, 'all three fragments should be registered');
+  assert.equal(await progression.evaluate(() => window.__gameTest.getEchoes()), 3, 'all three side-quest memories should be registered');
   assert.equal(await progression.evaluate(() => window.__gameTest.isComplete()), true, 'first secret completion should be saved in game state');
   await progression.close();
-  console.log('PASS: desktop/mobile controls, dialogue choices, quest journal, save/resume, corrupt-save recovery, directional guidance, help, assistant, map, settings persistence, lighthouse lock/unlock progression, canvas, no uncaught JS errors');
+  console.log('PASS: desktop/mobile controls, dialogue choices, quest journal, save/resume, corrupt-save recovery, directional guidance, help, assistant, map, settings persistence, side-quest archive, sound-memory collectibles, lighthouse lock/unlock progression, canvas, no uncaught JS errors');
 } finally {
   await browser.close();
 }
