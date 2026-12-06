@@ -38,3 +38,6 @@ Házirgi nusqa birinshi tolıq oynalatugın oqıǵa retinde qurılǵan: úsh bel
 
 ## Mańızlı
 Bul óz aldına jaratılıp atırǵan original oyın. Atlar, syujet hám grafika bul joba ushın jańadan jazıladı/jaratıladı. Birinshi prototiptegi grafika Canvas arqalı kod penen súwretlenedi.
+
+## Android APK
+Android qollanbası oyındı WebView ishinde tolıq oflayn rejimde isletedi. Oyın HTML faylı APK ishine qosılǵan, internet ruxsatı soralmaydı. `game-foundation` tarmaǵına Android faylları ózgergende GitHub Actions `Qum-astindagi-dawis-Android-APK` atlı ornatıwǵa tayar APK artefaktın jaratadı. Test APK Android SDK 23 hám jańa qurılmalardı qollaydı.
