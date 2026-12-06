@@ -1,4 +1,5 @@
 name: Build Android APK
+# Build complete offline story in Android WebView.
 # Trigger minimal native startup isolation build.
 # Rebuild after staged native startup diagnostic changes.
 
