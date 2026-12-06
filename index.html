@@ -41,7 +41,8 @@
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const $=id=>document.getElementById(id);
-let W=0,H=0,scale=1,camera={x:0,y:0},running=false,dialogOpen=false,complete=false,day=1,elapsed=0;
+let W=0,H=0,scale=1,camera={x:0,y:0},running=false,dialogOpen=false,complete=false,day=1,elapsed=0,lastSave=0;
+const SAVE_KEY="qum-astindagi-dawis-save-v1";
 const world={w:2200,h:1500};
 const player={x:330,y:790,r:13,speed:190,face:0};
 const keys={};let touch={x:0,y:0};
@@ -97,6 +98,9 @@ function update(dt){if(!running||dialogOpen)return;let dx=0,dy=0;if(keys.ArrowLe
  if(near){$('act').style.filter='brightness(1.25)';$('act').title='Sóylesiw'}else $('act').style.filter='';
 }
 function updateQuest(){const n=fragments.filter(f=>f.got).length;$('count').textContent=n+' / 3';if(n===3){$('questTitle').textContent='Mayaktı oyatıw';$('questText').textContent='Úsh belgi jıynaldı. Eski mayakka bar.'}else{$('questTitle').textContent='Joǵalǵan belgiler';$('questText').textContent='Qum arasınan eski belgilerdi izlep tap: '+n+'/3.'}}
+function saveProgress(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({version:1,x:player.x,y:player.y,got:fragments.map(f=>f.got),complete,day}));return true}catch(e){return false}}
+function loadProgress(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;const d=JSON.parse(raw);if(d.version!==1||!Number.isFinite(d.x)||!Number.isFinite(d.y)||!Array.isArray(d.got)||d.got.length!==3)return false;player.x=Math.max(20,Math.min(world.w-20,d.x));player.y=Math.max(20,Math.min(world.h-20,d.y));fragments.forEach((f,i)=>f.got=!!d.got[i]);complete=!!d.complete;day=Number.isFinite(d.day)?d.day:1;updateQuest();return true}catch(e){return false}}
+function resetProgress(){try{localStorage.removeItem(SAVE_KEY)}catch(e){}player.x=330;player.y=790;fragments.forEach(f=>f.got=false);complete=false;day=1;updateQuest()}
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1800)}
 function interact(){if(!running)return;const near=people.find(p=>Math.hypot(player.x-p.x,player.y-p.y)<55);if(near){showDialogue(near.name,near.talk);return}if(Math.hypot(player.x-1855,player.y-320)<85){if(fragments.every(f=>f.got)){showDialogue('Mayaktıń sırı','Úsh belgi bir-birine sáykes keldi. Mayak ishindegi qurılma qayta iske tústi. Qum astınan áste dawıs esitildi: bul jerdiń tariyxı ele tamamlanbaǵan. Sen birinshi sırdı ashtıń.');complete=true;$('questTitle').textContent='Birinshi sır ashıldı';$('questText').textContent='Dawamı keyingi bólimde.'}else toast('Mayak ushın ele '+(3-fragments.filter(f=>f.got).length)+' belgi kerek.');return}toast('Bul jerde házir ámel joq.')}
 function showDialogue(name,text){dialogOpen=true;$('speaker').textContent=name;$('line').textContent=text;$('dialogue').style.display='block'}
@@ -105,8 +109,11 @@ $('act').onclick=interact;
 addEventListener('keydown',e=>{keys[e.key]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if((e.key==='e'||e.key==='E'||e.key===' ')&&!e.repeat)interact()});
 addEventListener('keyup',e=>keys[e.key]=false);
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
-let last=0;function loop(t){const dt=Math.min((t-last)/1000||0,.04);last=t;elapsed+=dt;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
-$('start').onclick=()=>{$('menu').style.display='none';running=true;toast('Jolǵa shıq! Áysulı menen sóyles.');};
+let last=0;function loop(t){const dt=Math.min((t-last)/1000||0,.04);last=t;elapsed+=dt;update(dt);if(running&&t-lastSave>2000){saveProgress();lastSave=t}draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+function begin(){if(!loadProgress())resetProgress();$('menu').style.display='none';running=true;toast('Jolǵa shıq! Áysulı menen sóyles.')}
+$('start').onclick=begin;
+$('newGame').onclick=()=>{resetProgress();saveProgress();begin()};
+addEventListener('pagehide',saveProgress);
 })();
 </script>
 </body></html>
