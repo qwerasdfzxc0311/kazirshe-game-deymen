@@ -44,7 +44,7 @@
   <div><div class="quest"><small>ÁMELDEGI TAPSÍRMA</small><b id="questTitle">Izlerdi tabıw</b><p id="questText">Úsh eski belginı izlep tap.</p></div><button id="journalToggle">JURNAL · 0</button><div class="hud-tools"><button id="helpBtn">QALAY OYNALADÍ</button><button id="assistantBtn">JÁRDEMSHI</button><button id="mapBtn">KARTA</button><button id="memoryBtn">ESTELIKLER</button><button id="settingsBtn">⚙</button></div></div>
  </div>
  <div class="bottom"><div class="status">TABÍLǴAN BELGILER: <b id="count">0 / 3</b>　·　KÚN: <b id="day">1</b></div>
- <div id="controls"><div class="pad"><button data-key="ArrowUp">▲</button><button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button></div><button id="act">Á</button></div><div class="hint">Háreket: WASD / baǵdar kiltleri · Ámel: E / Space</div></div>
+ <div id="controls"><div class="pad"><button data-key="ArrowUp">▲</button><button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button></div><button id="act">Á</button><button id="digAct" aria-label="Qum qazıw" style="min-width:58px;min-height:52px;border-radius:14px;background:#87633c">QAZÍW</button></div><div class="hint">Háreket: WASD / baǵdar kiltleri · Ámel: E / Space</div></div>
 </div>
 <div id="dialogue"><div class="dialogue-head"><canvas id="speakerPortrait" width="80" height="80"></canvas><h3 id="speaker"></h3></div><p id="line"></p><div id="dialogueChoices"></div><div class="actions"><button id="closeDialogue">Jalǵastırıw</button></div></div>
 <div id="journal" aria-label="Tapsırmalar jurnalı"><h3>JOL DÁPTERI</h3><ol id="journalList"><li>Elatqa keliw. Áysulı menen sóyles.</li></ol><button class="journalClose" id="journalClose">JABÍW</button></div>
@@ -59,11 +59,13 @@
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const $=id=>document.getElementById(id);
-let W=0,H=0,scale=1,camera={x:0,y:0},running=false,dialogOpen=false,complete=false,day=1,elapsed=0,lastSave=0;const settings={sound:true,hints:true,large:false,speed:190};let audioCtx=null;
+let W=0,H=0,scale=1,camera={x:0,y:0},running=false,dialogOpen=false,complete=false,day=1,elapsed=0,lastSave=0;const settings={sound:true,hints:true,large:false,speed:190};let audioCtx=null,ambientNode=null,ambientGain=null,lastFootstep=0,digging=false,digProgress=0,footstepClock=0;
 const journalEntries=['Elatqa keliw. Áysulı menen sóyles.'];
 const SAVE_KEY="qum-astindagi-dawis-save-v1";
 const world={w:2200,h:1500};
-const player={x:330,y:790,r:13,speed:190,face:0};
+const excavations=[{x:520,y:1080,label:'Balıqshınıń eski sandıǵı',detail:'Ishinen ıǵal qum menen jabısqan balıqshı belgisi hám eski xat tabıldı.',dug:false},{x:1080,y:700,label:'Qurǵaq arna astındaǵı qutı',detail:'Qutıda mayak qurılmasınıń bir bólegi hám tolqın belgisi bar.',dug:false},{x:1680,y:1320,label:'Qum astındaǵı besik',detail:'Bul jerde eski aǵash besik oyınshıǵı jatır. Márjan onı elatqa qaytarıwdı soraydı.',dug:false}];
+const footprints=[];
+const player={x:330,y:790,r:13,speed:190,face:Math.PI/2,walkPhase:0,action:'idle',actionTimer:0};
 const keys={};let touch={x:0,y:0};
 const fragments=[
  {x:690,y:390,got:false,label:'Birinshi belgi',place:'eski elattıń soltústik-shıǵısındaǵı taslar'},
@@ -86,6 +88,8 @@ addEventListener('resize',resize);resize();
 function rounded(x,y,w,h,r,fill){ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
 function worldDraw(){
  ctx.fillStyle='#b99b68';ctx.fillRect(0,0,world.w,world.h);
+ ctx.save();ctx.strokeStyle='#d9e0c4';ctx.globalAlpha=.18;ctx.lineWidth=2;for(let i=0;i<22;i++){const y=470+i*8;ctx.beginPath();ctx.moveTo(40+i*5,y);ctx.bezierCurveTo(480,y-45,820,y+42,1240+i*2,y-15);ctx.stroke()}ctx.restore();
+ ctx.fillStyle='#82918a';ctx.globalAlpha=.13;ctx.beginPath();ctx.ellipse(1030,535,370,95,-.08,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
  for(const d of dunes){ctx.globalAlpha=d.a;ctx.fillStyle='#f1d59b';ctx.beginPath();ctx.ellipse(d.x,d.y,d.r*1.7,d.r*.55,-.18,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
  // Dry lake channels
  ctx.strokeStyle='#8d9a86';ctx.lineWidth=28;ctx.globalAlpha=.22;ctx.beginPath();ctx.moveTo(0,520);ctx.bezierCurveTo(480,430,700,650,1100,560);ctx.bezierCurveTo(1500,470,1800,590,2200,430);ctx.stroke();ctx.globalAlpha=1;
@@ -101,18 +105,22 @@ function worldDraw(){
  // abandoned boat
  ctx.fillStyle='#684c38';ctx.beginPath();ctx.moveTo(1260,1100);ctx.lineTo(1450,1100);ctx.lineTo(1400,1150);ctx.lineTo(1300,1150);ctx.closePath();ctx.fill();ctx.strokeStyle='#d2b887';ctx.lineWidth=4;ctx.stroke();
  ctx.fillStyle='#e5c891';ctx.font='12px system-ui';ctx.fillText('QAYIQ',1320,1085);
+ for(let i=0;i<18;i++){const x=80+i*113,y=610+(i%4)*31;ctx.strokeStyle='#66745b';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+3,y-10-(i%3)*4);ctx.moveTo(x+2,y-4);ctx.lineTo(x-4,y-9);ctx.stroke()}
+ ctx.strokeStyle='#9a7952';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(1210,1080);ctx.lineTo(1250,1068);ctx.moveTo(1450,1170);ctx.lineTo(1492,1182);ctx.stroke();
  for(const o of obstacles){rounded(o.x,o.y,o.w,o.h,12,'#7e765f');ctx.strokeStyle='#c8b68e';ctx.strokeRect(o.x,o.y,o.w,o.h)}
  // fragments
  fragments.forEach((f,i)=>{if(f.got)return;const pulse=1+Math.sin(elapsed*3+i)*.18;ctx.save();ctx.translate(f.x,f.y);ctx.scale(pulse,pulse);ctx.shadowColor='#ffe5a0';ctx.shadowBlur=20;ctx.fillStyle='#ffe2a0';ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(11,0);ctx.lineTo(0,13);ctx.lineTo(-11,0);ctx.closePath();ctx.fill();ctx.restore()});
  echoes.forEach((e,i)=>{if(e.got)return;const pulse=1+Math.sin(elapsed*2.4+i)*.15;ctx.save();ctx.translate(e.x,e.y);ctx.scale(pulse,pulse);ctx.shadowColor='#8de4dc';ctx.shadowBlur=18;ctx.fillStyle='#8de4dc';ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#e4fff4';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,14,0,Math.PI*2);ctx.stroke();ctx.restore()});
+ footprints.forEach(f=>{ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.a);ctx.fillStyle='#594b37';ctx.globalAlpha=f.alpha;ctx.beginPath();ctx.ellipse(-4,0,2.1,4,0,0,Math.PI*2);ctx.ellipse(4,0,2.1,4,0,0,Math.PI*2);ctx.fill();ctx.restore()});
+ excavations.forEach((d,i)=>{if(d.dug)return;const pulse=1+Math.sin(elapsed*2+i)*.06;ctx.save();ctx.translate(d.x,d.y);ctx.scale(pulse,pulse);ctx.fillStyle='#8b704b';ctx.beginPath();ctx.ellipse(0,0,18,8,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#e8c98c';ctx.lineWidth=2;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(0,0,23,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#f4d59b';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText('QAZÍW',0,-27);ctx.restore()});
  people.forEach(p=>drawPerson(p,false));
  // goal beacon
  ctx.strokeStyle='#e9bd72';ctx.lineWidth=3;ctx.beginPath();ctx.arc(1855,320,25+Math.sin(elapsed*2)*4,0,Math.PI*2);ctx.stroke();
 }
 function drawPerson(p,isPlayer=false){
  const moving=isPlayer?!!(keys.ArrowLeft||keys.ArrowRight||keys.ArrowUp||keys.ArrowDown||keys.w||keys.a||keys.s||keys.d||touch.x||touch.y):p.walking;
- const phase=isPlayer?elapsed*11:p.stepPhase, swing=moving?Math.sin(phase)*3.8:0;
- ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(0,12,13,5,0,0,Math.PI*2);ctx.fill();
+ const phase=isPlayer?player.walkPhase:p.stepPhase, swing=moving?Math.sin(phase)*4.5:0, bob=moving?Math.abs(Math.cos(phase))*.9:Math.sin(elapsed*2.2+(p.stepPhase||0))*.65;
+ ctx.save();ctx.translate(p.x,p.y+bob);ctx.rotate((p.facing||Math.PI/2)-Math.PI/2);ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(0,12,13,5,0,0,Math.PI*2);ctx.fill();
  // legs and boots animate independently
  ctx.strokeStyle=isPlayer?'#273a3b':'#463d32';ctx.lineWidth=4;ctx.lineCap='round';
  ctx.beginPath();ctx.moveTo(-4,5);ctx.lineTo(-4+swing,13);ctx.moveTo(4,5);ctx.lineTo(4-swing,13);ctx.stroke();
@@ -125,7 +133,8 @@ function drawPerson(p,isPlayer=false){
  if(!isPlayer){ctx.save();ctx.font='12px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#182321';ctx.strokeText(p.name,p.x,p.y-32);ctx.fillStyle='#fff0ce';ctx.fillText(p.name,p.x,p.y-32);ctx.restore()}
 }
 function playerDraw(){drawPerson(player,true)}
-function draw(){ctx.clearRect(0,0,W,H);camera.x=Math.max(0,Math.min(world.w-W,player.x-W/2));camera.y=Math.max(0,Math.min(world.h-H,player.y-H/2));ctx.save();ctx.translate(-camera.x,-camera.y);worldDraw();playerDraw();drawWind();ctx.restore();
+function draw(){ctx.clearRect(0,0,W,H);camera.x=Math.max(0,Math.min(world.w-W,player.x-W/2));camera.y=Math.max(0,Math.min(world.h-H,player.y-H/2));ctx.save();ctx.translate(-camera.x,-camera.y);worldDraw();playerDraw();drawWind(1/60);ctx.restore();
+ if(digging){ctx.save();ctx.strokeStyle='#f3d49a';ctx.lineWidth=5;ctx.beginPath();ctx.arc(W/2,H/2,30,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,digProgress/2.8));ctx.stroke();ctx.fillStyle='#fff1d1';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText('QUM QAZÍW',W/2,H/2+48);ctx.restore()}
  // subtle night tint
  const night=(Math.sin(elapsed*.12)+1)/2*.17;ctx.fillStyle='rgba(15,27,43,'+night+')';ctx.fillRect(0,0,W,H);drawWaypoint();
 }
@@ -133,6 +142,7 @@ function drawWaypoint(){if(!settings.hints)return;const target=fragments.find(f=
 function blocked(x,y){if(x<20||y<20||x>world.w-20||y>world.h-20)return true;return obstacles.some(o=>x>o.x-16&&x<o.x+o.w+16&&y>o.y-16&&y<o.y+o.h+16)}
 function updatePeople(dt){
  people.forEach(p=>{
+  const pd=Math.hypot(player.x-p.x,player.y-p.y);if(pd<105){p.targetX=p.x;p.targetY=p.y;p.walking=false;p.facing=Math.atan2(player.y-p.y,player.x-p.x);return}
   p.wanderTimer-=dt;
   if(p.wanderTimer<=0){
    const a=Math.random()*Math.PI*2,r=Math.random()*p.wanderRadius;
@@ -145,22 +155,27 @@ function updatePeople(dt){
   }
  });
 }
-function drawWind(){
- dust.forEach(d=>{d.x+=d.vx*.025;d.y+=d.vy*.025;if(d.x>world.w+10){d.x=-10;d.y=(d.y+317)%world.h}
+function drawWind(dt=0){
+ dust.forEach(d=>{d.x+=d.vx*dt*.22;d.y+=d.vy*dt*.22;if(d.x>world.w+10){d.x=-10;d.y=(d.y+317)%world.h}
   ctx.globalAlpha=d.alpha;ctx.fillStyle='#fff1ce';ctx.beginPath();ctx.ellipse(d.x,d.y,d.size*2,d.size,0,0,Math.PI*2);ctx.fill()});ctx.globalAlpha=1;
 }
-function update(dt){if(!running||dialogOpen)return;updatePeople(dt);player.speed=settings.speed;let dx=0,dy=0;if(keys.ArrowLeft||keys.a||keys.A)dx--;if(keys.ArrowRight||keys.d||keys.D)dx++;if(keys.ArrowUp||keys.w||keys.W)dy--;if(keys.ArrowDown||keys.s||keys.S)dy++;dx+=touch.x;dy+=touch.y;const len=Math.hypot(dx,dy)||1;if(dx||dy){dx/=len;dy/=len;player.face=Math.atan2(dy,dx);const nx=player.x+dx*player.speed*dt,ny=player.y+dy*player.speed*dt;if(!blocked(nx,player.y))player.x=nx;if(!blocked(player.x,ny))player.y=ny}
+function update(dt){if(!running||dialogOpen)return;updatePeople(dt);player.speed=settings.speed;let dx=0,dy=0;if(keys.ArrowLeft||keys.a||keys.A)dx--;if(keys.ArrowRight||keys.d||keys.D)dx++;if(keys.ArrowUp||keys.w||keys.W)dy--;if(keys.ArrowDown||keys.s||keys.S)dy++;dx+=touch.x;dy+=touch.y;const len=Math.hypot(dx,dy)||1;if(dx||dy){dx/=len;dy/=len;player.face=Math.atan2(dy,dx);player.action='walk';player.walkPhase+=dt*13;const nx=player.x+dx*player.speed*dt,ny=player.y+dy*player.speed*dt;let moved=false;if(!blocked(nx,player.y)){player.x=nx;moved=true}if(!blocked(player.x,ny)){player.y=ny;moved=true}if(moved){footstepClock+=dt;if(footstepClock>.34){footstepClock=0;addFootprint();playFootstep()}}}else if(!digging){player.action='idle'}
+ const digSite=excavations.find(d=>!d.dug&&Math.hypot(player.x-d.x,player.y-d.y)<48);if(digging&&digSite&&!dx&&!dy){player.action='dig';digProgress+=dt;if(digProgress>=2.8){digSite.dug=true;digging=false;digProgress=0;player.action='idle';journalAdd('Qum astınan tabıldı: '+digSite.label+'. '+digSite.detail);playTone(330,.16);setTimeout(()=>playTone(660,.2),120);toast('Jasırın zat tabıldı: '+digSite.label);saveProgress()}}else if(digging&&(dx||dy||!digSite)){digging=false;digProgress=0}
  fragments.forEach((f,i)=>{if(!f.got&&Math.hypot(player.x-f.x,player.y-f.y)<30){f.got=true;journalAdd(f.label+' tabıldı: '+f.place+'. Bul belgi mayak sırınıń bir bólegi.');updateQuest();saveProgress();toast(f.label+' tabıldı!')}});
  echoes.forEach(e=>{if(!e.got&&Math.hypot(player.x-e.x,player.y-e.y)<28){e.got=true;journalAdd('Dawıs esteligi tabıldı: '+e.label+'. '+e.detail);renderMemories();saveProgress();playTone(740,.22);toast('Dawıs esteligi: '+e.label)}});
  const near=people.find(p=>Math.hypot(player.x-p.x,player.y-p.y)<48);
- if(near){$('act').style.filter='brightness(1.25)';$('act').title='Sóylesiw'}else $('act').style.filter='';
+ $('act').style.filter=near?'brightness(1.25)':'';$('act').title=near?'Sóylesiw':'Ámel';const site=excavations.find(d=>!d.dug&&Math.hypot(player.x-d.x,player.y-d.y)<48);$('digAct').style.filter=site?'brightness(1.25)':'';$('digAct').title=site?'Qum qazıw':'Qazıw ornına jaqınla';
 }
 function updateQuest(){const n=fragments.filter(f=>f.got).length;$('count').textContent=n+' / 3';if(n===3){$('questTitle').textContent='Mayaktı oyatıw';$('questText').textContent='Úsh belgi jıynaldı. Baǵdar: eski mayak.'}else{const next=fragments.filter(f=>!f.got).sort((a,b)=>Math.hypot(player.x-a.x,player.y-a.y)-Math.hypot(player.x-b.x,player.y-b.y))[0];const dx=next.x-player.x,dy=next.y-player.y;const dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'shıǵısqa':'batısqa'):(dy>0?'qublaǵa':'soltústikke');$('questTitle').textContent='Joǵalǵan belgiler · '+n+'/3';$('questText').textContent='Baǵdar: '+dir+'. Izlew ornı: '+next.place+'.';}}
 function journalAdd(entry){if(!journalEntries.includes(entry)){journalEntries.push(entry);renderJournal();saveProgress()}}
 function renderJournal(){$('journalList').innerHTML='';journalEntries.forEach(entry=>{const li=document.createElement('li');li.textContent=entry;$('journalList').appendChild(li)});$('journalToggle').textContent='JURNAL · '+journalEntries.length}
-function saveProgress(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({version:3,x:player.x,y:player.y,got:fragments.map(f=>f.got),echoes:echoes.map(e=>e.got),complete,day,journal:journalEntries}));return true}catch(e){return false}}
-function loadProgress(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;const d=JSON.parse(raw);if(![1,2,3].includes(d.version)||!Number.isFinite(d.x)||!Number.isFinite(d.y)||!Array.isArray(d.got)||d.got.length!==3)throw new Error('Invalid save');player.x=Math.max(20,Math.min(world.w-20,d.x));player.y=Math.max(20,Math.min(world.h-20,d.y));fragments.forEach((f,i)=>f.got=!!d.got[i]);echoes.forEach((e,i)=>e.got=!!(d.echoes&&d.echoes[i]));complete=!!d.complete;day=Number.isFinite(d.day)?d.day:1;journalEntries.splice(0,journalEntries.length,...(Array.isArray(d.journal)?d.journal.filter(x=>typeof x==='string').slice(0,100):['Elatqa keliw. Áysulı menen sóyles.']));updateQuest();renderJournal();renderMemories();return true}catch(e){try{localStorage.removeItem(SAVE_KEY)}catch(_){}return false}}
-function resetProgress(){try{localStorage.removeItem(SAVE_KEY)}catch(e){}player.x=330;player.y=790;fragments.forEach(f=>f.got=false);echoes.forEach(e=>e.got=false);complete=false;day=1;journalEntries.splice(0,journalEntries.length,'Elatqa keliw. Áysulı menen sóyles.');updateQuest();renderJournal();renderMemories();saveProgress()}
+function saveProgress(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({version:4,x:player.x,y:player.y,got:fragments.map(f=>f.got),echoes:echoes.map(e=>e.got),dug:excavations.map(d=>d.dug),complete,day,journal:journalEntries}));return true}catch(e){return false}}
+function loadProgress(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;const d=JSON.parse(raw);if(![1,2,3,4].includes(d.version)||!Number.isFinite(d.x)||!Number.isFinite(d.y)||!Array.isArray(d.got)||d.got.length!==3)throw new Error('Invalid save');player.x=Math.max(20,Math.min(world.w-20,d.x));player.y=Math.max(20,Math.min(world.h-20,d.y));fragments.forEach((f,i)=>f.got=!!d.got[i]);echoes.forEach((e,i)=>e.got=!!(d.echoes&&d.echoes[i]));excavations.forEach((d2,i)=>d2.dug=!!(d.dug&&d.dug[i]));complete=!!d.complete;day=Number.isFinite(d.day)?d.day:1;journalEntries.splice(0,journalEntries.length,...(Array.isArray(d.journal)?d.journal.filter(x=>typeof x==='string').slice(0,100):['Elatqa keliw. Áysulı menen sóyles.']));updateQuest();renderJournal();renderMemories();return true}catch(e){try{localStorage.removeItem(SAVE_KEY)}catch(_){}return false}}
+function resetProgress(){try{localStorage.removeItem(SAVE_KEY)}catch(e){}player.x=330;player.y=790;fragments.forEach(f=>f.got=false);echoes.forEach(e=>e.got=false);excavations.forEach(e=>e.dug=false);footprints.length=0;complete=false;day=1;journalEntries.splice(0,journalEntries.length,'Elatqa keliw. Áysulı menen sóyles.');updateQuest();renderJournal();renderMemories();saveProgress()}
+function startSoundscape(){if(!settings.sound)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();if(ambientNode)return;const buffer=audioCtx.createBuffer(1,audioCtx.sampleRate*2,audioCtx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*.22;const src=audioCtx.createBufferSource(),filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain();src.buffer=buffer;src.loop=true;filter.type='lowpass';filter.frequency.value=420;gain.gain.value=.018;src.connect(filter);filter.connect(gain);gain.connect(audioCtx.destination);src.start();ambientNode=src;ambientGain=gain}catch(e){}}
+function playFootstep(){if(!settings.sound||!audioCtx)return;const now=audioCtx.currentTime;if(now-lastFootstep<.22)return;lastFootstep=now;playTone(95+Math.random()*25,.045)}
+function addFootprint(){footprints.push({x:player.x,y:player.y+7,a:player.face,alpha:.28});if(footprints.length>90)footprints.shift()}
+function startDig(){if(!running||dialogOpen)return;const site=excavations.find(d=>!d.dug&&Math.hypot(player.x-d.x,player.y-d.y)<48);if(!site){toast('Qazıw ornına jaqınlas.');return}digging=true;digProgress=0;player.action='dig';playTone(210,.08)}
 function playTone(freq=520,duration=.09){if(!settings.sound)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.frequency.value=freq;osc.type='sine';gain.gain.setValueAtTime(.045,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+duration)}catch(e){}}
 function openPanel(id){$(id).style.display='grid';}
 function closePanel(id){$(id).style.display='none';}
@@ -171,7 +186,7 @@ function setupExtras(){
  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closePanel(b.dataset.close));
  document.querySelectorAll('[data-question]').forEach(b=>b.onclick=()=>{const answers={quest:$('questText').textContent,people:'Áysulı — elat turǵını; Berdaq ata — aqsaqal; Márjan — mayak átirapın biletin izertlewshi.',symbols:'Házirgi tapsırma kórsetkishinde eń jaqın belgi baǵdarı hám izlew ornı jazıladı. Kartadan úsh belginiń orınların kóriwge boladı.',lighthouse:fragments.every(f=>f.got)?'Úsh belgi jıynaldı. Shıǵıs táreptegi eski mayakka bar.':'Mayak esigi úsh belgi tabılǵannan keyin ashıladı. Ele '+(3-fragments.filter(f=>f.got).length)+' belgi kerek.',controls:'Kompyuter: WASD / baǵdar kiltleri, E yamasa Space. Telefon: ekrandagı baǵdar hám Á túymeleri.',save:'Progress hár 2 sekundta hám áhmiyetli háreketlerden keyin avtomat saqlanadı.'};$('assistantAnswer').textContent=answers[b.dataset.question];});
  $('soundSetting').checked=settings.sound;$('hintSetting').checked=settings.hints;$('largeSetting').checked=settings.large;$('speedSetting').value=String(settings.speed);
- $('soundSetting').onchange=e=>{settings.sound=e.target.checked;saveSettings();playTone(660)};
+ $('soundSetting').onchange=e=>{settings.sound=e.target.checked;if(settings.sound)startSoundscape();else if(ambientGain)ambientGain.gain.setTargetAtTime(0,audioCtx.currentTime,.15);saveSettings();playTone(660)};
  $('hintSetting').onchange=e=>{settings.hints=e.target.checked;saveSettings()};
  $('largeSetting').onchange=e=>{settings.large=e.target.checked;document.body.style.fontSize=settings.large?'18px':'';saveSettings()};
  $('speedSetting').onchange=e=>{settings.speed=Number(e.target.value);saveSettings()};
@@ -181,17 +196,17 @@ function saveSettings(){try{localStorage.setItem('qum-astindagi-dawis-settings-v
 function loadSettings(){try{const v=JSON.parse(localStorage.getItem('qum-astindagi-dawis-settings-v1')||'{}');if(typeof v.sound==='boolean')settings.sound=v.sound;if(typeof v.hints==='boolean')settings.hints=v.hints;if(typeof v.large==='boolean')settings.large=v.large;if([150,190,240].includes(v.speed))settings.speed=v.speed}catch(e){}}
 function toast(t){playTone(580,.07);const el=$('toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1800)}
 function interact(){if(!running)return;const near=people.find(p=>Math.hypot(player.x-p.x,player.y-p.y)<55);if(near){journalAdd(near.name+' menen ushırasıw: '+near.talk);let choices=near.choices;if(near.name==='Márjan'&&echoes.every(e=>e.got)){choices=[...choices,{label:'Úsh dawıs esteligin taptım',reply:'Sen olardıń dawısın qaytardıń. Bul — balıqshılardıń qońırawı, tolqın hám analardıń besik qosıǵı. Elat bul dawıslardı eslep qaladı. Men saǵan joǵalǵan qosıqtıń bir bólegin úyretemen.',journal:'Márjan úsh dawıs esteligi ushın raxmet ayttı hám joǵalǵan qosıqtıń sırın ashıstı.'}]}else if(near.name==='Márjan'){choices=[...choices,{label:'Dawıs esteliklerin izlewge járdem ber',reply:'Úsh estelikti izlep tap: eski elat jaǵındaǵı qońıraw, qurǵaq arna jaǵındaǵı tolqın hám qayiq jaǵındaǵı besik qosıǵı. Hár biri jaqınlaǵanıńda saqlanadı.',journal:'Márjan Aral dawısları boyınsha qosımsha tapsırma berdi: úsh dawıs esteligin jıyna.'}]}showDialogue(near.name,near.talk,choices);return}if(Math.hypot(player.x-1855,player.y-320)<85){if(fragments.every(f=>f.got)){showDialogue('Mayaktıń sırı','Úsh belgi bir-birine sáykes keldi. Mayak ishindegi qurılma qayta iske tústi. Qum astınan áste dawıs esitildi: bul jerdiń tariyxı ele tamamlanbaǵan. Sen birinshi sırdı ashtıń.');complete=true;$('questTitle').textContent='Birinshi sır ashıldı';$('questText').textContent='Dawamı keyingi bólimde.';journalAdd('Mayak sırınıń birinshi bólimi ashıldı. Qum astınan dawıs esitildi.')}else toast('Mayak ushın ele '+(3-fragments.filter(f=>f.got).length)+' belgi kerek.');return}toast('Bul jerde házir ámel joq.')}
-if(new URLSearchParams(location.search).has('test')){window.__gameTest={setPlayer(x,y){player.x=x;player.y=y},collectAll(){fragments.forEach(f=>f.got=true);updateQuest();saveProgress()},isComplete(){return complete},getCollected(){return fragments.filter(f=>f.got).length},getEchoes(){return echoes.filter(e=>e.got).length},collectEchoes(){echoes.forEach(e=>e.got=true);renderMemories();saveProgress()},interact};}
+if(new URLSearchParams(location.search).has('test')){window.__gameTest={setPlayer(x,y){player.x=x;player.y=y},startDig,getDug(){return excavations.filter(d=>d.dug).length},getAction(){return player.action},collectAll(){fragments.forEach(f=>f.got=true);updateQuest();saveProgress()},isComplete(){return complete},getCollected(){return fragments.filter(f=>f.got).length},getEchoes(){return echoes.filter(e=>e.got).length},collectEchoes(){echoes.forEach(e=>e.got=true);renderMemories();saveProgress()},interact};}
 function showDialogue(name,text,choices=[]){dialogOpen=true;$('speaker').textContent=name;const portraitPerson=people.find(p=>p.name===name);paintPortrait('speakerPortrait',portraitPerson?portraitPerson.color:'#8d8a78',name==='Berdaq ata'?'elder':'woman');$('line').textContent=text;$('dialogueChoices').innerHTML='';choices.forEach(choice=>{const button=document.createElement('button');button.type='button';button.textContent=choice.label;button.onclick=()=>{ $('line').textContent=choice.reply;journalAdd(choice.journal);$('dialogueChoices').innerHTML='';toast('Juwabıńız jurnalǵa saqlandı.');saveProgress() };$('dialogueChoices').appendChild(button)});$('dialogue').style.display='block'}
 $('closeDialogue').onclick=()=>{$('dialogue').style.display='none';$('dialogueChoices').innerHTML='';dialogOpen=false;saveProgress()};
 $('journalToggle').onclick=()=>{$('journal').style.display=$('journal').style.display==='block'?'none':'block'};
 $('journalClose').onclick=()=>$('journal').style.display='none';
-$('act').onclick=interact;
-addEventListener('keydown',e=>{keys[e.key]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if((e.key==='e'||e.key==='E'||e.key===' ')&&!e.repeat)interact()});
+$('act').onclick=interact;$('digAct').onclick=startDig;
+addEventListener('keydown',e=>{keys[e.key]=true;if((e.key==='f'||e.key==='F')&&!e.repeat)startDig();if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if((e.key==='e'||e.key==='E'||e.key===' ')&&!e.repeat)interact()});
 addEventListener('keyup',e=>keys[e.key]=false);
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
 let last=0;function loop(t){const dt=Math.min((t-last)/1000||0,.04);last=t;elapsed+=dt;update(dt);if(running&&t-lastSave>2000){saveProgress();lastSave=t}draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
-function begin(){if(!loadProgress())resetProgress();$('menu').style.display='none';running=true;toast('Jolǵa shıq! Áysulı menen sóyles.')}
+function begin(){if(!loadProgress())resetProgress();$('menu').style.display='none';running=true;startSoundscape();toast('Jolǵa shıq! Áysulı menen sóyles.')}
 $('start').onclick=begin;
 $('newGame').onclick=()=>{resetProgress();begin()};
 addEventListener('pagehide',saveProgress);
