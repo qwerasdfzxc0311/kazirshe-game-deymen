@@ -1,4 +1,5 @@
 name: Build Android APK
+# Rebuild after staged native startup diagnostic changes.
 
 on:
   push:
