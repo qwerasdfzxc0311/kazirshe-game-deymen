@@ -53,9 +53,9 @@ const world={w:2200,h:1500};
 const player={x:330,y:790,r:13,speed:190,face:0};
 const keys={};let touch={x:0,y:0};
 const fragments=[
- {x:690,y:390,got:false,label:'Birinshi belgi'},
- {x:1450,y:650,got:false,label:'Ekinshi belgi'},
- {x:930,y:1190,got:false,label:'Úshinshi belgi'}
+ {x:690,y:390,got:false,label:'Birinshi belgi',place:'eski elattıń soltústik-shıǵısındaǵı taslar'},
+ {x:1450,y:650,got:false,label:'Ekinshi belgi',place:'qurǵaq arna jaǵındaǵı taslı alanda'},
+ {x:930,y:1190,got:false,label:'Úshinshi belgi',place:'eski qayiq jaqınında'}
 ];
 const people=[
  {x:390,y:780,name:'Áysulı',color:'#b95f48',talk:'Bul jerdiń qumı tek izlerdi emes, esteliklerdi de jasıradı. Ákem eski mayak haqqında aytatuǵın edi. Úsh belgini tapsań, onıń esigi ashılıwı múmkin.',choices:[{label:'Ákeń mayak haqqında ne aytqan?',reply:'Ol mayak tek jol kórsetpegen. Ishinde Aral jaǵasınıń eski dawısların saqlaytuǵın qurılma bolǵan, degen edi.',journal:'Áysulıdan mayak ishinde eski dawıs qurılması bolǵanın bildiń.'},{label:'Belgilerdi qalay tabaman?',reply:'Bir belgi elatqa jaqın, ekinshisi eski taslar arasında, úshinshisi qurǵap qalǵan qayiq jaǵında bolıwı múmkin.',journal:'Áysulı úsh belginiń izlew baǵdarların ayttı.'}]},
@@ -95,15 +95,16 @@ function worldDraw(){
 function playerDraw(){ctx.save();ctx.translate(player.x,player.y);ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(0,12,14,6,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#263f45';ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e8c18a';ctx.beginPath();ctx.arc(0,-5,7,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f0d59c';ctx.fillRect(-8,-14,16,4);ctx.restore()}
 function draw(){ctx.clearRect(0,0,W,H);camera.x=Math.max(0,Math.min(world.w-W,player.x-W/2));camera.y=Math.max(0,Math.min(world.h-H,player.y-H/2));ctx.save();ctx.translate(-camera.x,-camera.y);worldDraw();playerDraw();ctx.restore();
  // subtle night tint
- const night=(Math.sin(elapsed*.12)+1)/2*.17;ctx.fillStyle='rgba(15,27,43,'+night+')';ctx.fillRect(0,0,W,H);
+ const night=(Math.sin(elapsed*.12)+1)/2*.17;ctx.fillStyle='rgba(15,27,43,'+night+')';ctx.fillRect(0,0,W,H);drawWaypoint();
 }
+function drawWaypoint(){const target=fragments.find(f=>!f.got)||{x:1855,y:320};const sx=target.x-camera.x,sy=target.y-camera.y;const margin=42;const inside=sx>margin&&sx<W-margin&&sy>margin&&sy<H-margin;if(inside)return;const cx=W/2,cy=H/2,dx=sx-cx,dy=sy-cy,scaleToEdge=Math.min((W/2-margin)/Math.max(1,Math.abs(dx)),(H/2-margin)/Math.max(1,Math.abs(dy)));const x=cx+dx*scaleToEdge,y=cy+dy*scaleToEdge,angle=Math.atan2(dy,dx);ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.fillStyle='#ffe0a0';ctx.shadowColor='#ffe0a0';ctx.shadowBlur=12;ctx.beginPath();ctx.moveTo(13,0);ctx.lineTo(-9,-8);ctx.lineTo(-5,0);ctx.lineTo(-9,8);ctx.closePath();ctx.fill();ctx.restore();}
 function blocked(x,y){if(x<20||y<20||x>world.w-20||y>world.h-20)return true;return obstacles.some(o=>x>o.x-16&&x<o.x+o.w+16&&y>o.y-16&&y<o.y+o.h+16)}
 function update(dt){if(!running||dialogOpen)return;let dx=0,dy=0;if(keys.ArrowLeft||keys.a||keys.A)dx--;if(keys.ArrowRight||keys.d||keys.D)dx++;if(keys.ArrowUp||keys.w||keys.W)dy--;if(keys.ArrowDown||keys.s||keys.S)dy++;dx+=touch.x;dy+=touch.y;const len=Math.hypot(dx,dy)||1;if(dx||dy){dx/=len;dy/=len;player.face=Math.atan2(dy,dx);const nx=player.x+dx*player.speed*dt,ny=player.y+dy*player.speed*dt;if(!blocked(nx,player.y))player.x=nx;if(!blocked(player.x,ny))player.y=ny}
- fragments.forEach((f,i)=>{if(!f.got&&Math.hypot(player.x-f.x,player.y-f.y)<30){f.got=true;journalAdd(f.label+' tabıldı. Bul belgi mayak sırınıń bir bólegi.');updateQuest();saveProgress();toast('Eski belgi tabıldı!')}});
+ fragments.forEach((f,i)=>{if(!f.got&&Math.hypot(player.x-f.x,player.y-f.y)<30){f.got=true;journalAdd(f.label+' tabıldı: '+f.place+'. Bul belgi mayak sırınıń bir bólegi.');updateQuest();saveProgress();toast(f.label+' tabıldı!')}});
  const near=people.find(p=>Math.hypot(player.x-p.x,player.y-p.y)<48);
  if(near){$('act').style.filter='brightness(1.25)';$('act').title='Sóylesiw'}else $('act').style.filter='';
 }
-function updateQuest(){const n=fragments.filter(f=>f.got).length;$('count').textContent=n+' / 3';if(n===3){$('questTitle').textContent='Mayaktı oyatıw';$('questText').textContent='Úsh belgi jıynaldı. Eski mayakka bar.'}else{$('questTitle').textContent='Joǵalǵan belgiler';$('questText').textContent='Qum arasınan eski belgilerdi izlep tap: '+n+'/3.'}}
+function updateQuest(){const n=fragments.filter(f=>f.got).length;$('count').textContent=n+' / 3';if(n===3){$('questTitle').textContent='Mayaktı oyatıw';$('questText').textContent='Úsh belgi jıynaldı. Baǵdar: eski mayak.'}else{const next=fragments.filter(f=>!f.got).sort((a,b)=>Math.hypot(player.x-a.x,player.y-a.y)-Math.hypot(player.x-b.x,player.y-b.y))[0];const dx=next.x-player.x,dy=next.y-player.y;const dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'shıǵısqa':'batısqa'):(dy>0?'qublaǵa':'soltústikke');$('questTitle').textContent='Joǵalǵan belgiler · '+n+'/3';$('questText').textContent='Baǵdar: '+dir+'. Izlew ornı: '+next.place+'.';}}
 function journalAdd(entry){if(!journalEntries.includes(entry)){journalEntries.push(entry);renderJournal();saveProgress()}}
 function renderJournal(){$('journalList').innerHTML='';journalEntries.forEach(entry=>{const li=document.createElement('li');li.textContent=entry;$('journalList').appendChild(li)});$('journalToggle').textContent='JURNAL · '+journalEntries.length}
 function saveProgress(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({version:2,x:player.x,y:player.y,got:fragments.map(f=>f.got),complete,day,journal:journalEntries}));return true}catch(e){return false}}
