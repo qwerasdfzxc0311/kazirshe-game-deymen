@@ -26,16 +26,24 @@ try {
   assert.equal(await page.locator('#speaker').textContent(), 'Áysulı');
   await page.locator('#closeDialogue').click();
   assert.equal(await page.locator('#dialogue').isVisible(), false, 'dialogue should close');
+  await page.locator('#journalToggle').click();
+  assert.equal(await page.locator('#journal').isVisible(), true, 'quest journal should open');
+  assert.match(await page.locator('#journalList').textContent(), /Áysulı/, 'journal should show NPC encounter');
+  await page.locator('#journalClose').click();
 
   // Progress should be written locally and remain available after reload.
   await page.waitForTimeout(2200);
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('qum-astindagi-dawis-save-v1') || 'null'));
-  assert.ok(saved && saved.version === 1, 'progress save should exist');
+  assert.ok(saved && saved.version === 2, 'version 2 progress save should exist');
+  assert.ok(Array.isArray(saved.journal) && saved.journal.some(entry => entry.includes('Áysulı')), 'NPC encounter should be recorded in journal');
   assert.ok(Number.isFinite(saved.x) && Number.isFinite(saved.y), 'saved player position should be valid');
   await page.reload();
   await page.locator('#menu').waitFor({ state: 'visible' });
   await page.locator('#start').click();
   assert.equal(await page.locator('#menu').isVisible(), false, 'resume should open saved game');
+  const resumed = await page.evaluate(() => JSON.parse(localStorage.getItem('qum-astindagi-dawis-save-v1')));
+  assert.equal(resumed.version, 2, 'version 2 save should resume');
+  assert.ok(resumed.journal.some(entry => entry.includes('Áysulı')), 'journal should persist after reload');
 
   // Canvas should have a real 2D context and render at desktop size.
   const canvasState = await page.locator('#game').evaluate(canvas => ({
@@ -56,7 +64,17 @@ try {
   assert.equal(await mobile.locator('#menu').isVisible(), false, 'mobile start should work');
   assert.deepEqual(errors, [], 'desktop and mobile should have no uncaught errors');
   await mobile.close();
-  console.log('PASS: desktop/mobile controls, dialogue, local save/resume, canvas, no uncaught JS errors');
+
+  // A malformed local save must be discarded and replaced with a clean save.
+  const recovery = await browser.newPage({ viewport: { width: 900, height: 700 } });
+  await recovery.addInitScript(() => localStorage.setItem('qum-astindagi-dawis-save-v1', '{broken-json'));
+  await recovery.goto('file://' + process.cwd() + '/index.html');
+  await recovery.locator('#start').click();
+  const recovered = await recovery.evaluate(() => JSON.parse(localStorage.getItem('qum-astindagi-dawis-save-v1')));
+  assert.equal(recovered.version, 2, 'corrupt save should be replaced with a valid version 2 save');
+  assert.equal(recovered.got.filter(Boolean).length, 0, 'corrupt save recovery should start clean');
+  await recovery.close();
+  console.log('PASS: desktop/mobile controls, dialogue, quest journal, save/resume, corrupt-save recovery, canvas, no uncaught JS errors');
 } finally {
   await browser.close();
 }
