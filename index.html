@@ -21,6 +21,10 @@
 #menu{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,#0b171be8,#0b171b99);backdrop-filter:blur(5px)}
 .menu-card{width:min(540px,100%);padding:clamp(22px,5vw,42px);border-radius:24px;text-align:center}.eyebrow{color:var(--gold);font-size:11px;letter-spacing:.2em}.menu-card h1{font-family:Georgia,serif;font-weight:500;font-size:clamp(34px,7vw,58px);line-height:1.02;margin:12px 0}.menu-card p{color:#c4d0c8;line-height:1.65;font-size:14px}.menu-card .primary{background:var(--gold);color:#182126;border:0;font-weight:800;padding:13px 26px;margin-top:10px}.menu-card .sub{font-size:11px;color:#8fa19a;margin-top:18px}
 #toast{position:fixed;top:22%;left:50%;transform:translate(-50%,-10px);opacity:0;background:#102128ed;border:1px solid var(--line);padding:10px 16px;border-radius:12px;transition:.25s;pointer-events:none;font-size:13px}#toast.show{opacity:1;transform:translate(-50%,0)}
+#journalToggle{pointer-events:auto;align-self:flex-start;margin-top:8px;font-size:11px;padding:7px 10px}
+#journal{position:fixed;z-index:5;right:clamp(12px,2vw,24px);top:90px;width:min(340px,calc(100% - 24px));max-height:min(65vh,520px);overflow:auto;display:none;padding:16px;border-radius:16px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(12px);box-shadow:0 12px 40px #0007;pointer-events:auto}
+#journal h3{margin:0 0 10px;color:var(--gold);font-size:15px}#journalList{padding-left:18px;margin:0;color:#d7e0d8;font-size:12px;line-height:1.6}#journalList li{margin:0 0 8px}#journal .journalClose{margin-top:12px;width:100%}
+
 @media(pointer:coarse){#controls{display:flex}.hint{display:none}.quest{max-width:60vw}}@media(max-width:520px){.brand span{display:none}.quest{padding:8px 10px}.quest p{display:none}.status{font-size:10px}.bottom{align-items:end}}
 </style>
 </head>
@@ -29,12 +33,13 @@
 <div id="hud">
  <div class="top">
   <div class="brand"><strong>QUM ASTINDAǴI DAWÍS</strong><span>Qaraqalpaqstan · 1-bólim</span></div>
-  <div class="quest"><small>ÁMELDEGI TAPSÍRMA</small><b id="questTitle">Izlerdi tabıw</b><p id="questText">Úsh eski belginı izlep tap.</p></div>
+  <div><div class="quest"><small>ÁMELDEGI TAPSÍRMA</small><b id="questTitle">Izlerdi tabıw</b><p id="questText">Úsh eski belginı izlep tap.</p></div><button id="journalToggle">JURNAL · 0</button></div>
  </div>
  <div class="bottom"><div class="status">TABÍLǴAN BELGILER: <b id="count">0 / 3</b>　·　KÚN: <b id="day">1</b></div>
  <div id="controls"><div class="pad"><button data-key="ArrowUp">▲</button><button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button></div><button id="act">Á</button></div><div class="hint">Háreket: WASD / baǵdar kiltleri · Ámel: E / Space</div></div>
 </div>
 <div id="dialogue"><h3 id="speaker"></h3><p id="line"></p><div class="actions"><button id="closeDialogue">Jalǵastırıw</button></div></div>
+<div id="journal" aria-label="Tapsırmalar jurnalı"><h3>JOL DÁPTERI</h3><ol id="journalList"><li>Elatqa keliw. Áysulı menen sóyles.</li></ol><button class="journalClose" id="journalClose">JABÍW</button></div>
 <div id="toast"></div>
 <div id="menu"><div class="menu-card"><div class="eyebrow">ORIGINAL QARAQALPAQ ADVENTURE</div><h1>Qum astındaǵı dawıs</h1><p>Aral jaǵasındaǵı eski elatqa qayt. Qum basqan izlerdi izertle, adamlar menen sóyles, joǵalǵan belgilerdi jıyna hám eski mayaktıń sırın ash.</p><button class="primary" id="start">DAWAM ETIW</button><button id="newGame" style="margin-left:8px">JAŃADAN BASLAW</button><div class="sub">WASD / baǵdar kiltleri · E — ámel · Telefonǵa beyimlengen</div></div></div>
 <script>
@@ -42,6 +47,7 @@
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const $=id=>document.getElementById(id);
 let W=0,H=0,scale=1,camera={x:0,y:0},running=false,dialogOpen=false,complete=false,day=1,elapsed=0,lastSave=0;
+const journalEntries=['Elatqa keliw. Áysulı menen sóyles.'];
 const SAVE_KEY="qum-astindagi-dawis-save-v1";
 const world={w:2200,h:1500};
 const player={x:330,y:790,r:13,speed:190,face:0};
@@ -93,18 +99,22 @@ function draw(){ctx.clearRect(0,0,W,H);camera.x=Math.max(0,Math.min(world.w-W,pl
 }
 function blocked(x,y){if(x<20||y<20||x>world.w-20||y>world.h-20)return true;return obstacles.some(o=>x>o.x-16&&x<o.x+o.w+16&&y>o.y-16&&y<o.y+o.h+16)}
 function update(dt){if(!running||dialogOpen)return;let dx=0,dy=0;if(keys.ArrowLeft||keys.a||keys.A)dx--;if(keys.ArrowRight||keys.d||keys.D)dx++;if(keys.ArrowUp||keys.w||keys.W)dy--;if(keys.ArrowDown||keys.s||keys.S)dy++;dx+=touch.x;dy+=touch.y;const len=Math.hypot(dx,dy)||1;if(dx||dy){dx/=len;dy/=len;player.face=Math.atan2(dy,dx);const nx=player.x+dx*player.speed*dt,ny=player.y+dy*player.speed*dt;if(!blocked(nx,player.y))player.x=nx;if(!blocked(player.x,ny))player.y=ny}
- fragments.forEach(f=>{if(!f.got&&Math.hypot(player.x-f.x,player.y-f.y)<30){f.got=true;updateQuest();toast('Eski belgi tabıldı!')}});
+ fragments.forEach((f,i)=>{if(!f.got&&Math.hypot(player.x-f.x,player.y-f.y)<30){f.got=true;journalAdd(f.label+' tabıldı. Bul belgi mayak sırınıń bir bólegi.');updateQuest();saveProgress();toast('Eski belgi tabıldı!')}});
  const near=people.find(p=>Math.hypot(player.x-p.x,player.y-p.y)<48);
  if(near){$('act').style.filter='brightness(1.25)';$('act').title='Sóylesiw'}else $('act').style.filter='';
 }
 function updateQuest(){const n=fragments.filter(f=>f.got).length;$('count').textContent=n+' / 3';if(n===3){$('questTitle').textContent='Mayaktı oyatıw';$('questText').textContent='Úsh belgi jıynaldı. Eski mayakka bar.'}else{$('questTitle').textContent='Joǵalǵan belgiler';$('questText').textContent='Qum arasınan eski belgilerdi izlep tap: '+n+'/3.'}}
-function saveProgress(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({version:1,x:player.x,y:player.y,got:fragments.map(f=>f.got),complete,day}));return true}catch(e){return false}}
-function loadProgress(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;const d=JSON.parse(raw);if(d.version!==1||!Number.isFinite(d.x)||!Number.isFinite(d.y)||!Array.isArray(d.got)||d.got.length!==3)return false;player.x=Math.max(20,Math.min(world.w-20,d.x));player.y=Math.max(20,Math.min(world.h-20,d.y));fragments.forEach((f,i)=>f.got=!!d.got[i]);complete=!!d.complete;day=Number.isFinite(d.day)?d.day:1;updateQuest();return true}catch(e){return false}}
-function resetProgress(){try{localStorage.removeItem(SAVE_KEY)}catch(e){}player.x=330;player.y=790;fragments.forEach(f=>f.got=false);complete=false;day=1;updateQuest()}
+function journalAdd(entry){if(!journalEntries.includes(entry)){journalEntries.push(entry);renderJournal();saveProgress()}}
+function renderJournal(){$('journalList').innerHTML='';journalEntries.forEach(entry=>{const li=document.createElement('li');li.textContent=entry;$('journalList').appendChild(li)});$('journalToggle').textContent='JURNAL · '+journalEntries.length}
+function saveProgress(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({version:2,x:player.x,y:player.y,got:fragments.map(f=>f.got),complete,day,journal:journalEntries}));return true}catch(e){return false}}
+function loadProgress(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;const d=JSON.parse(raw);if(![1,2].includes(d.version)||!Number.isFinite(d.x)||!Number.isFinite(d.y)||!Array.isArray(d.got)||d.got.length!==3)throw new Error('Invalid save');player.x=Math.max(20,Math.min(world.w-20,d.x));player.y=Math.max(20,Math.min(world.h-20,d.y));fragments.forEach((f,i)=>f.got=!!d.got[i]);complete=!!d.complete;day=Number.isFinite(d.day)?d.day:1;journalEntries.splice(0,journalEntries.length,...(Array.isArray(d.journal)?d.journal.filter(x=>typeof x==='string').slice(0,100):['Elatqa keliw. Áysulı menen sóyles.']));updateQuest();renderJournal();return true}catch(e){try{localStorage.removeItem(SAVE_KEY)}catch(_){}return false}}
+function resetProgress(){try{localStorage.removeItem(SAVE_KEY)}catch(e){}player.x=330;player.y=790;fragments.forEach(f=>f.got=false);complete=false;day=1;journalEntries.splice(0,journalEntries.length,'Elatqa keliw. Áysulı menen sóyles.');updateQuest();renderJournal();saveProgress()}
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1800)}
-function interact(){if(!running)return;const near=people.find(p=>Math.hypot(player.x-p.x,player.y-p.y)<55);if(near){showDialogue(near.name,near.talk);return}if(Math.hypot(player.x-1855,player.y-320)<85){if(fragments.every(f=>f.got)){showDialogue('Mayaktıń sırı','Úsh belgi bir-birine sáykes keldi. Mayak ishindegi qurılma qayta iske tústi. Qum astınan áste dawıs esitildi: bul jerdiń tariyxı ele tamamlanbaǵan. Sen birinshi sırdı ashtıń.');complete=true;$('questTitle').textContent='Birinshi sır ashıldı';$('questText').textContent='Dawamı keyingi bólimde.'}else toast('Mayak ushın ele '+(3-fragments.filter(f=>f.got).length)+' belgi kerek.');return}toast('Bul jerde házir ámel joq.')}
+function interact(){if(!running)return;const near=people.find(p=>Math.hypot(player.x-p.x,player.y-p.y)<55);if(near){journalAdd(near.name+' menen ushırasıw: '+near.talk);showDialogue(near.name,near.talk);return}if(Math.hypot(player.x-1855,player.y-320)<85){if(fragments.every(f=>f.got)){showDialogue('Mayaktıń sırı','Úsh belgi bir-birine sáykes keldi. Mayak ishindegi qurılma qayta iske tústi. Qum astınan áste dawıs esitildi: bul jerdiń tariyxı ele tamamlanbaǵan. Sen birinshi sırdı ashtıń.');complete=true;$('questTitle').textContent='Birinshi sır ashıldı';$('questText').textContent='Dawamı keyingi bólimde.';journalAdd('Mayak sırınıń birinshi bólimi ashıldı. Qum astınan dawıs esitildi.')}else toast('Mayak ushın ele '+(3-fragments.filter(f=>f.got).length)+' belgi kerek.');return}toast('Bul jerde házir ámel joq.')}
 function showDialogue(name,text){dialogOpen=true;$('speaker').textContent=name;$('line').textContent=text;$('dialogue').style.display='block'}
-$('closeDialogue').onclick=()=>{$('dialogue').style.display='none';dialogOpen=false};
+$('closeDialogue').onclick=()=>{$('dialogue').style.display='none';dialogOpen=false;saveProgress()};
+$('journalToggle').onclick=()=>{$('journal').style.display=$('journal').style.display==='block'?'none':'block'};
+$('journalClose').onclick=()=>$('journal').style.display='none';
 $('act').onclick=interact;
 addEventListener('keydown',e=>{keys[e.key]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if((e.key==='e'||e.key==='E'||e.key===' ')&&!e.repeat)interact()});
 addEventListener('keyup',e=>keys[e.key]=false);
@@ -112,8 +122,9 @@ document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addE
 let last=0;function loop(t){const dt=Math.min((t-last)/1000||0,.04);last=t;elapsed+=dt;update(dt);if(running&&t-lastSave>2000){saveProgress();lastSave=t}draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
 function begin(){if(!loadProgress())resetProgress();$('menu').style.display='none';running=true;toast('Jolǵa shıq! Áysulı menen sóyles.')}
 $('start').onclick=begin;
-$('newGame').onclick=()=>{resetProgress();saveProgress();begin()};
+$('newGame').onclick=()=>{resetProgress();begin()};
 addEventListener('pagehide',saveProgress);
+renderJournal();
 })();
 </script>
 </body></html>
