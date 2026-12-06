@@ -80,7 +80,28 @@ try {
   assert.equal(recovered.version, 2, 'corrupt save should be replaced with a valid version 2 save');
   assert.equal(recovered.got.filter(Boolean).length, 0, 'corrupt save recovery should start clean');
   await recovery.close();
-  console.log('PASS: desktop/mobile controls, dialogue choices, quest journal, save/resume, corrupt-save recovery, canvas, no uncaught JS errors');
+
+  // Lighthouse progression: locked before all fragments, unlocked after all three.
+  const progression = await browser.newPage({ viewport: { width: 900, height: 700 } });
+  await progression.goto('file://' + process.cwd() + '/index.html?test=1');
+  await progression.locator('#start').click();
+  await progression.evaluate(() => {
+    window.__gameTest.setPlayer(1855, 320);
+    window.__gameTest.interact();
+  });
+  assert.equal(await progression.locator('#dialogue').isVisible(), false, 'lighthouse should remain locked before collecting all fragments');
+  assert.match(await progression.locator('#toast').textContent(), /belgi kerek/, 'locked lighthouse should explain missing fragments');
+  await progression.evaluate(() => {
+    window.__gameTest.collectAll();
+    window.__gameTest.setPlayer(1855, 320);
+    window.__gameTest.interact();
+  });
+  assert.equal(await progression.locator('#dialogue').isVisible(), true, 'lighthouse should open after all three fragments');
+  assert.match(await progression.locator('#line').textContent(), /birinshi sırdı ashtıń/, 'lighthouse should reveal the first secret');
+  assert.equal(await progression.evaluate(() => window.__gameTest.getCollected()), 3, 'all three fragments should be registered');
+  assert.equal(await progression.evaluate(() => window.__gameTest.isComplete()), true, 'first secret completion should be saved in game state');
+  await progression.close();
+  console.log('PASS: desktop/mobile controls, dialogue choices, quest journal, save/resume, corrupt-save recovery, directional guidance, lighthouse lock/unlock progression, canvas, no uncaught JS errors');
 } finally {
   await browser.close();
 }
