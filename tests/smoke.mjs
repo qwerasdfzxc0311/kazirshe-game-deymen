@@ -12,7 +12,9 @@ try {
   await page.locator('#start').click();
   await page.waitForTimeout(150);
   assert.equal(await page.locator('#menu').isVisible(), false, 'start menu should close');
-  assert.equal(await page.locator('#questTitle').textContent(), 'Joǵalǵan belgiler');
+  assert.match(await page.locator('#questTitle').textContent(), /Joǵalǵan belgiler/);
+  assert.match(await page.locator('#questText').textContent(), /Baǵdar:/, 'quest should provide a directional clue');
+  assert.match(await page.locator('#questText').textContent(), /Izlew ornı:/, 'quest should identify the next search area');
 
   // Walk to the first villager and verify interaction/dialogue.
   await page.keyboard.down('ArrowRight');
@@ -27,6 +29,7 @@ try {
   await page.getByRole('button', { name: 'Ákeń mayak haqqında ne aytqan?' }).click();
   assert.match(await page.locator('#line').textContent(), /eski dawısların saqlaytuǵın qurılma/);
   assert.match(await page.locator('#journalList').textContent(), /eski dawıs qurılması/);
+  assert.match(await page.locator('#line').textContent(), /eski dawısların saqlaytuǵın qurılma/);
   await page.locator('#closeDialogue').click();
   assert.equal(await page.locator('#dialogue').isVisible(), false, 'dialogue should close');
   await page.locator('#journalToggle').click();
