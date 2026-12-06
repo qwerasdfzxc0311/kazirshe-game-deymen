@@ -11,6 +11,21 @@ try {
   assert.match(await page.title(), /Qum astındaǵı dawıs/);
   await page.locator('#start').click();
   await page.waitForTimeout(150);
+  await page.locator('#helpBtn').click();
+  assert.equal(await page.locator('#helpPanel').isVisible(), true, 'how-to-play panel should open');
+  assert.match(await page.locator('#helpPanel').textContent(), /úsh eski belgini/);
+  await page.locator('[data-close="helpPanel"]').click();
+  await page.locator('#assistantBtn').click();
+  await page.getByRole('button', { name: 'Házir ne islewim kerek?' }).click();
+  assert.match(await page.locator('#assistantAnswer').textContent(), /Baǵdar:/, 'assistant should explain current objective');
+  await page.locator('[data-close="assistantPanel"]').click();
+  await page.locator('#mapBtn').click();
+  assert.match(await page.locator('#mapInfo').textContent(), /Birinshi belgi/);
+  await page.locator('[data-close="mapPanel"]').click();
+  await page.locator('#settingsBtn').click();
+  await page.locator('#speedSetting').selectOption('240');
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('qum-astindagi-dawis-settings-v1')).speed), 240, 'settings should persist');
+  await page.locator('[data-close="settingsPanel"]').click();
   assert.equal(await page.locator('#menu').isVisible(), false, 'start menu should close');
   assert.match(await page.locator('#questTitle').textContent(), /Joǵalǵan belgiler/);
   assert.match(await page.locator('#questText').textContent(), /Baǵdar:/, 'quest should provide a directional clue');
@@ -101,7 +116,7 @@ try {
   assert.equal(await progression.evaluate(() => window.__gameTest.getCollected()), 3, 'all three fragments should be registered');
   assert.equal(await progression.evaluate(() => window.__gameTest.isComplete()), true, 'first secret completion should be saved in game state');
   await progression.close();
-  console.log('PASS: desktop/mobile controls, dialogue choices, quest journal, save/resume, corrupt-save recovery, directional guidance, lighthouse lock/unlock progression, canvas, no uncaught JS errors');
+  console.log('PASS: desktop/mobile controls, dialogue choices, quest journal, save/resume, corrupt-save recovery, directional guidance, help, assistant, map, settings persistence, lighthouse lock/unlock progression, canvas, no uncaught JS errors');
 } finally {
   await browser.close();
 }
