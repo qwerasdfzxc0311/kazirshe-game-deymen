@@ -133,6 +133,7 @@ try {
   await progression.evaluate(() => { window.__gameTest.setPlayer(1855,320); window.__gameTest.interact(); });
   assert.equal(await progression.evaluate(() => window.__gameTest.getEnding()), true, 'all story quests should unlock the complete ending');
   assert.equal(await progression.locator('#ending').isVisible(), true, 'the complete ending scene should be displayed');
+  assert.equal(await progression.evaluate(() => window.__gameTest.isComplete()), true, 'lighthouse completion should be saved in game state');
   assert.match(await progression.locator('#endingCard').textContent(), /oqıǵasınıń aqırı/, 'ending should clearly close the story');
   const endingSave = await progression.evaluate(() => JSON.parse(localStorage.getItem('qum-astindagi-dawis-save-v1')));
   assert.equal(endingSave.endingComplete, true, 'the true ending should persist');
@@ -142,7 +143,7 @@ try {
   assert.equal(await progression.locator('#ending').isVisible(), true, 'the ending should be restored after reload');
   await progression.locator('#endingRestart').click();
   assert.equal(await progression.locator('#ending').isVisible(), false, 'restart should leave the ending screen');
-  assert.equal(await progression.evaluate(() => window.__gameTest.isComplete()), true, 'lighthouse completion should be saved in game state');
+  assert.equal(await progression.evaluate(() => window.__gameTest.isComplete()), false, 'new game should reset lighthouse progression');
   await progression.close();
   console.log('PASS: desktop/mobile controls, dialogue choices, quest journal, v5 save/resume, corrupt-save recovery, directional guidance, help, assistant, map, settings persistence, side-quest archive, sound-memory collectibles, persistent excavation, staged lighthouse restoration, complete story ending, canvas and no uncaught JS errors');
 } finally {
