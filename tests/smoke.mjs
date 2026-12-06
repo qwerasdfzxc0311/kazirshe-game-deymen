@@ -24,6 +24,9 @@ try {
   await page.keyboard.press('e');
   await page.locator('#dialogue').waitFor({ state: 'visible', timeout: 2000 });
   assert.equal(await page.locator('#speaker').textContent(), 'Áysulı');
+  await page.getByRole('button', { name: 'Ákeń mayak haqqında ne aytqan?' }).click();
+  assert.match(await page.locator('#line').textContent(), /eski dawısların saqlaytuǵın qurılma/);
+  assert.match(await page.locator('#journalList').textContent(), /eski dawıs qurılması/);
   await page.locator('#closeDialogue').click();
   assert.equal(await page.locator('#dialogue').isVisible(), false, 'dialogue should close');
   await page.locator('#journalToggle').click();
@@ -74,7 +77,7 @@ try {
   assert.equal(recovered.version, 2, 'corrupt save should be replaced with a valid version 2 save');
   assert.equal(recovered.got.filter(Boolean).length, 0, 'corrupt save recovery should start clean');
   await recovery.close();
-  console.log('PASS: desktop/mobile controls, dialogue, quest journal, save/resume, corrupt-save recovery, canvas, no uncaught JS errors');
+  console.log('PASS: desktop/mobile controls, dialogue choices, quest journal, save/resume, corrupt-save recovery, canvas, no uncaught JS errors');
 } finally {
   await browser.close();
 }
