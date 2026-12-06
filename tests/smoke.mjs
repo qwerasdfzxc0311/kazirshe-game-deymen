@@ -12,7 +12,7 @@ try {
   await page.locator('#start').click();
   await page.waitForTimeout(150);
   assert.equal(await page.locator('#menu').isVisible(), false, 'start menu should close');
-  assert.equal(await page.locator('#questTitle').textContent(), 'Izlerdi tabıw');
+  assert.equal(await page.locator('#questTitle').textContent(), 'Joǵalǵan belgiler');
 
   // Walk to the first villager and verify interaction/dialogue.
   await page.keyboard.down('ArrowRight');
