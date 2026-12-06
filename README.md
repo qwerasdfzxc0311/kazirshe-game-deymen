@@ -29,8 +29,11 @@ GitHub Pages qosılǵannan keyin index.html arqalı brauzerde ashıladı. Házir
 - Jol dápteri ushırasıwlardı hám tabılǵan belgilerdi jazıp baradı
 - Progress avtomat saqlanadı; buzılǵan save anıqlansa, tazadan baslawǵa múmkinshilik beredi
 
+## Oqıǵanıń aqırı hám tapsırmalar
+Úsh belgini tabıw mayak esigin ashadi, biraq bul oqıǵanıń aqırı emes. Mayak ishindegi dawıs qurılması buzılǵan boladı: oyınshı úsh qazıw ornınan jasırın bóleklerdi tabıp, Aralǵa baylanıslı úsh dawıs esteligin jıynaydı. Soń mayakka qaytıp, qurılmanı qayta iske qosadı. Aqırǵı sahnada Áysulı, Berdaq ata hám Márjan elat tariyxın saqlawǵa kelisedi. Oqıǵa suwdiń qaytıwı sıyaqlı fantastikalıq sheshim menen emes, estelik hám adamlar arasındaǵı baylanıstı saqlaw menen tamamlanadı.
+
 ## Rawajlandırıw statusı
-Házirgi prototip birinshi bólimge arnalǵan. Járdemshi, karta, sazlamalar, dialog portretleri hám úsh belgige baylanıslı tapsırma isleydi. Keyingi bólimler, jańa aymaqlar, keńeytilgen animaciyalar, inventar hám original fon muzıkası ele rawajlandırıw rejesinde; olar házir bar dep esaplanbaydı.
+Házirgi nusqa birinshi tolıq oynalatugın oqıǵa retinde qurılǵan: úsh belgi, úsh qazıw ornı, úsh dawıs esteligi, mayaktı basqıshlap tiklew hám aqırǵı epilog. Háreket animaciyası, NPC júriwi, ayaq izleri, qum qazıw, dawıs effektleri hám brauzerdegi saqlaw bar. Grafika HTML5 Canvas arqalı jasalǵan 2D stilizaciyalıq grafika; bul 3D fotorealistik oyın emes. Keyingi jańa aymaqlar hám bólimler kelesi rawajlandırıwǵa tiyisli.
 
 ## Mańızlı
 Bul óz aldına jaratılıp atırǵan original oyın. Atlar, syujet hám grafika bul joba ushın jańadan jazıladı/jaratıladı. Birinshi prototiptegi grafika Canvas arqalı kod penen súwretlenedi.
