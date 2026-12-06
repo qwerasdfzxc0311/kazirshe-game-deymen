@@ -1,4 +1,5 @@
 name: Build Android APK
+# Trigger minimal native startup isolation build.
 # Rebuild after staged native startup diagnostic changes.
 
 on:
