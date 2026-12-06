@@ -26,6 +26,8 @@ try {
   await page.locator('[data-close="memoryPanel"]').click();
   await page.locator('#mapBtn').click();
   assert.match(await page.locator('#mapInfo').textContent(), /Birinshi belgi/);
+  assert.match(await page.locator('#mapInfo').textContent(), /Balıqshınıń eski sandıǵı/, 'map should list excavation locations');
+  assert.match(await page.locator('#mapInfo').textContent(), /Balıqshı qońırawı/, 'map should list sound-memory locations');
   await page.locator('[data-close="mapPanel"]').click();
   await page.locator('#settingsBtn').click();
   await page.locator('#speedSetting').selectOption('240');
@@ -87,6 +89,7 @@ try {
   await mobile.goto('file://' + process.cwd() + '/index.html');
   const controlsDisplay = await mobile.locator('#controls').evaluate(el => getComputedStyle(el).display);
   assert.equal(controlsDisplay, 'flex', 'touch controls should be visible on mobile');
+  assert.equal(await mobile.locator('#runAct').isVisible(), true, 'mobile sprint control should be visible');
   await mobile.locator('#start').tap();
   assert.equal(await mobile.locator('#menu').isVisible(), false, 'mobile start should work');
   assert.deepEqual(errors, [], 'desktop and mobile should have no uncaught errors');
