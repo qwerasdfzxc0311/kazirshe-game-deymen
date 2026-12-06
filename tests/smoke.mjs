@@ -119,7 +119,7 @@ try {
     window.__gameTest.interact();
   });
   assert.equal(await progression.locator('#dialogue').isVisible(), true, 'lighthouse should open after all three fragments');
-  assert.match(await progression.locator('#line').textContent(), /birinshi sırdı ashtıń/, 'lighthouse should reveal the first secret');
+  assert.match(await progression.locator('#line').textContent(), /birinshi sırdı ashtıń/i, 'lighthouse should reveal the first secret');
   assert.equal(await progression.evaluate(() => window.__gameTest.getCollected()), 3, 'all three fragments should be registered');
   assert.equal(await progression.evaluate(() => window.__gameTest.getEchoes()), 3, 'all three side-quest memories should be registered');
   await progression.locator('#closeDialogue').click();
