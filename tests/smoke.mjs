@@ -33,7 +33,7 @@ try {
 
   // Walk to the first villager and verify interaction/dialogue.
   await page.keyboard.down('ArrowRight');
-  await page.waitForTimeout(470);
+  await page.waitForTimeout(350);
   await page.keyboard.up('ArrowRight');
   await page.keyboard.down('ArrowUp');
   await page.waitForTimeout(50);
